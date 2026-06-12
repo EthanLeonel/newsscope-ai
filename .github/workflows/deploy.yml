@@ -8,7 +8,7 @@ env:
   PROJECT_ID: ml-nube
   SERVICE:    newsscope-ai
   REGION:     us-central1
-  IMAGE:      gcr.io/ml-nube/newsscope-ai
+  IMAGE:      us-central1-docker.pkg.dev/ml-nube/newsscope/newsscope-ai
 
 jobs:
   deploy:
