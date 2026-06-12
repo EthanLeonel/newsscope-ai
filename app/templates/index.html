@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NewsScope AI — Intelligent News Classification</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:   #0A1628;
+      --navy2:  #0F2044;
+      --navy3:  #162B55;
+      --accent: #3B82F6;
+      --accent2:#60A5FA;
+      --gold:   #F59E0B;
+      --text:   #E2E8F0;
+      --muted:  #94A3B8;
+      --border: rgba(255,255,255,0.08);
+      --card:   rgba(255,255,255,0.04);
+      --radius: 14px;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--navy);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--navy2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .logo-icon {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, var(--accent), #818CF8);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+    .logo-text span { color: var(--accent2); }
+    .badge-ai {
+      background: linear-gradient(135deg, var(--accent), #818CF8);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+    nav { display: flex; gap: 1.5rem; align-items: center; }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color .2s;
+    }
+    nav a:hover { color: var(--text); }
+    .model-tag {
+      background: rgba(59,130,246,.15);
+      border: 1px solid rgba(59,130,246,.3);
+      color: var(--accent2);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      text-align: center;
+      padding: 5rem 2rem 3rem;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(59,130,246,.1);
+      border: 1px solid rgba(59,130,246,.25);
+      color: var(--accent2);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      margin-bottom: 1.5rem;
+    }
+    .dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+      margin-bottom: 1rem;
+    }
+    h1 span { background: linear-gradient(135deg, var(--accent2), #818CF8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 560px;
+      margin: 0 auto 1.5rem;
+    }
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-val { font-size: 1.5rem; font-weight: 800; color: var(--accent2); letter-spacing: -0.5px; }
+    .stat-lbl { font-size: 0.7rem; color: var(--muted); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    /* ── Main layout ── */
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 2rem 6rem;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 2rem;
+    }
+    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+    }
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 1.25rem; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: .4rem; letter-spacing: .3px; }
+    input[type=text], textarea {
+      width: 100%;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: .75rem 1rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      resize: vertical;
+    }
+    input[type=text]:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+    }
+    textarea { min-height: 140px; }
+    input::placeholder, textarea::placeholder { color: var(--muted); opacity: .6; }
+
+    .btn-classify {
+      width: 100%;
+      padding: .9rem;
+      background: linear-gradient(135deg, var(--accent), #6366F1);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity .2s, transform .15s;
+      letter-spacing: .2px;
+    }
+    .btn-classify:hover { opacity: .9; transform: translateY(-1px); }
+    .btn-classify:active { transform: translateY(0); }
+    .btn-classify:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result panel ── */
+    #result { display: none; margin-top: 1.5rem; }
+    .result-label {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      padding: 1.25rem;
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      border: 1px solid;
+    }
+    .result-icon { font-size: 2rem; }
+    .result-name { font-size: 1.4rem; font-weight: 800; letter-spacing: -.5px; }
+    .result-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Confidence bars ── */
+    .confidence-title { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: .8rem; }
+    .bar-row { margin-bottom: .55rem; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 6px;
+      background: rgba(255,255,255,.06);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width .8s cubic-bezier(.25,.46,.45,.94);
+    }
+
+    /* ── Error ── */
+    .error-msg {
+      background: rgba(239,68,68,.1);
+      border: 1px solid rgba(239,68,68,.3);
+      color: #FCA5A5;
+      border-radius: 10px;
+      padding: .85rem 1.1rem;
+      font-size: .85rem;
+      margin-top: 1rem;
+      display: none;
+    }
+
+    /* ── Sidebar: categories ── */
+    .sidebar {}
+    .category-card {
+      display: flex;
+      gap: .9rem;
+      align-items: flex-start;
+      padding: 1rem 1.1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      margin-bottom: .75rem;
+      transition: border-color .2s;
+    }
+    .category-card:hover { border-color: rgba(255,255,255,.15); }
+    .cat-icon { font-size: 1.4rem; flex-shrink: 0; margin-top: 2px; }
+    .cat-name { font-size: .875rem; font-weight: 700; letter-spacing: -.2px; }
+    .cat-desc { font-size: .75rem; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+
+    /* ── How it works ── */
+    .how-section {
+      max-width: 1080px;
+      margin: 0 auto 4rem;
+      padding: 0 2rem;
+    }
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      letter-spacing: -.4px;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+    .step-num {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, var(--accent), #818CF8);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 800;
+      margin-bottom: .75rem;
+    }
+    .step h3 { font-size: .875rem; font-weight: 700; margin-bottom: .3rem; }
+    .step p  { font-size: .75rem; color: var(--muted); line-height: 1.5; }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+    footer a { color: var(--accent2); text-decoration: none; }
+
+    /* ── Quick-fill examples ── */
+    .examples-label { font-size: .72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: .5rem; }
+    .example-pills { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .pill {
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: .72rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all .15s;
+    }
+    .pill:hover { background: rgba(59,130,246,.15); border-color: var(--accent); color: var(--accent2); }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📡</div>
+    <div class="logo-text">News<span>Scope</span></div>
+    <span class="badge-ai">AI</span>
+  </div>
+  <nav>
+    <span class="model-tag">LinearSVC · TF-IDF · F1 0.86</span>
+    <a href="#how">How it works</a>
+    <a href="https://www.kaggle.com/datasets/amananandrai/ag-news-classification-dataset" target="_blank">Dataset</a>
+  </nav>
+</header>
+
+<!-- ── Hero ── -->
+<div class="hero">
+  <div class="hero-eyebrow">
+    <div class="dot"></div>
+    Live inference · AG News corpus
+  </div>
+  <h1>Classify any news article<br><span>in milliseconds</span></h1>
+  <p>Powered by a Support Vector Classifier trained on 120,000 AG News articles. Drop a headline and body — get instant category, confidence scores, and token analysis.</p>
+  <div class="stats">
+    <div class="stat"><div class="stat-val">120K</div><div class="stat-lbl">Training articles</div></div>
+    <div class="stat"><div class="stat-val">86%</div><div class="stat-lbl">F1-macro score</div></div>
+    <div class="stat"><div class="stat-val">4</div><div class="stat-lbl">News categories</div></div>
+    <div class="stat"><div class="stat-val">1K</div><div class="stat-lbl">TF-IDF features</div></div>
+  </div>
+</div>
+
+<!-- ── Main ── -->
+<main>
+
+  <!-- Left: classifier -->
+  <div>
+    <div class="card">
+      <div class="card-title">Article Input</div>
+
+      <!-- Quick examples -->
+      <div class="examples-label">Quick examples</div>
+      <div class="example-pills">
+        <span class="pill" onclick="fillExample('world')">🌍 World</span>
+        <span class="pill" onclick="fillExample('sports')">⚽ Sports</span>
+        <span class="pill" onclick="fillExample('business')">📈 Business</span>
+        <span class="pill" onclick="fillExample('tech')">🔬 Sci/Tech</span>
+      </div>
+
+      <div class="form-group">
+        <label for="title">Headline</label>
+        <input type="text" id="title" placeholder="e.g. Fed raises interest rates by 25 basis points …" />
+      </div>
+      <div class="form-group">
+        <label for="description">Article body <span style="font-weight:400;opacity:.6">(optional)</span></label>
+        <textarea id="description" placeholder="Paste the article text or a summary …"></textarea>
+      </div>
+
+      <button class="btn-classify" id="btn-classify" onclick="classify()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btn-label">Classify Article</span>
+      </button>
+
+      <div class="error-msg" id="error-msg"></div>
+
+      <!-- Result -->
+      <div id="result">
+        <div class="result-label" id="result-label">
+          <div class="result-icon" id="result-icon"></div>
+          <div>
+            <div class="result-name" id="result-name"></div>
+            <div class="result-desc" id="result-desc"></div>
+          </div>
+        </div>
+
+        <div class="confidence-title">Confidence breakdown</div>
+        <div id="bars"></div>
+
+        <details style="margin-top:1.25rem">
+          <summary style="cursor:pointer;font-size:.75rem;color:var(--muted);font-weight:600">Preprocessed tokens</summary>
+          <p id="clean-text" style="font-size:.72rem;color:var(--muted);margin-top:.5rem;word-break:break-all;line-height:1.7;font-family:monospace;background:rgba(0,0,0,.3);padding:.75rem;border-radius:8px;"></p>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: categories sidebar -->
+  <div class="sidebar">
+    <div class="card-title" style="font-size:.8rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;">AG News Categories</div>
+
+    <div class="category-card">
+      <div class="cat-icon">🌍</div>
+      <div>
+        <div class="cat-name" style="color:#60A5FA">World</div>
+        <div class="cat-desc">International politics, diplomacy, conflicts, elections, and global affairs covered by major wire services.</div>
+      </div>
+    </div>
+
+    <div class="category-card">
+      <div class="cat-icon">⚽</div>
+      <div>
+        <div class="cat-name" style="color:#4ADE80">Sports</div>
+        <div class="cat-desc">Athletic events, league standings, tournament results, trades, and sports business coverage.</div>
+      </div>
+    </div>
+
+    <div class="category-card">
+      <div class="cat-icon">📈</div>
+      <div>
+        <div class="cat-name" style="color:#FCD34D">Business</div>
+        <div class="cat-desc">Stock markets, earnings reports, mergers & acquisitions, macroeconomic indicators, and corporate strategy.</div>
+      </div>
+    </div>
+
+    <div class="category-card">
+      <div class="cat-icon">🔬</div>
+      <div>
+        <div class="cat-name" style="color:#C4B5FD">Sci/Tech</div>
+        <div class="cat-desc">Technology launches, scientific research, AI, space exploration, and engineering breakthroughs.</div>
+      </div>
+    </div>
+
+    <!-- Model card -->
+    <div class="card" style="margin-top:1rem">
+      <div class="card-title">Model Card</div>
+      <table style="width:100%;font-size:.78rem;border-collapse:collapse;">
+        <tr><td style="color:var(--muted);padding:4px 0">Algorithm</td><td style="font-weight:600;text-align:right">LinearSVC</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0">Features</td><td style="font-weight:600;text-align:right">TF-IDF (1 000)</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0">Regularisation C</td><td style="font-weight:600;text-align:right">0.1</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0">Loss</td><td style="font-weight:600;text-align:right">Squared hinge</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0">CV folds</td><td style="font-weight:600;text-align:right">5</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0">F1-macro</td><td style="font-weight:600;text-align:right;color:#4ADE80">0.86</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0">Accuracy</td><td style="font-weight:600;text-align:right;color:#4ADE80">86 %</td></tr>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- ── How it works ── -->
+<div class="how-section" id="how">
+  <div class="section-title">How it works</div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Text Cleaning</h3>
+      <p>Removes HTML, URLs, press-agency bylines, and normalises country names and geographic aliases.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>NER & Normalisation</h3>
+      <p>spaCy identifies person names and merges them (e.g. "John Smith" → "johnsmith") to reduce vocabulary noise.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Tokenise & Lemmatise</h3>
+      <p>NLTK removes stop words, single characters, and lemmatises every token ("running" → "run").</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h3>TF-IDF Embedding</h3>
+      <p>The top-1,000 most discriminative tokens are weighted by term frequency × inverse document frequency.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <h3>SVC Inference</h3>
+      <p>LinearSVC decision scores are converted via softmax to interpretable confidence percentages per category.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>NewsScope AI · Built on <a href="https://www.kaggle.com/datasets/amananandrai/ag-news-classification-dataset">AG News</a> · Deployed on <a href="https://cloud.google.com/run">Google Cloud Run</a></p>
+  <p style="margin-top:.4rem;opacity:.6">LinearSVC + TF-IDF · Macro F1 = 0.86 · 4 categories · 120 K articles</p>
+</footer>
+
+<script>
+  const EXAMPLES = {
+    world: {
+      title: "UN Security Council calls emergency meeting over Gaza ceasefire",
+      description: "The United Nations Security Council convened an emergency session on Thursday to discuss a potential ceasefire agreement in Gaza. The United States and European allies urged all parties to halt hostilities, while Russia and China called for immediate humanitarian access. Diplomats from more than a dozen countries submitted draft resolutions ahead of the session."
+    },
+    sports: {
+      title: "Manchester City clinch Premier League title with dramatic final-day win",
+      description: "Manchester City secured their sixth Premier League title in eight seasons after a thrilling 3-2 victory over West Ham at the Etihad Stadium. Erling Haaland scored twice to take his tally to 35 league goals this season, equalling the all-time Premier League record. Manager Pep Guardiola praised the squad's resilience after an injury-hit campaign."
+    },
+    business: {
+      title: "Fed holds rates steady, signals two cuts before year-end",
+      description: "The Federal Reserve left its benchmark interest rate unchanged at 5.25–5.50 per cent on Wednesday but signalled it expects to make two quarter-point cuts before the end of the year. Chair Jerome Powell said the central bank needs greater confidence that inflation is moving sustainably toward its 2% target. Markets rallied sharply on the announcement, with the S&P 500 gaining 1.4%."
+    },
+    tech: {
+      title: "Anthropic unveils Claude 4 with extended context window and reasoning",
+      description: "AI safety company Anthropic has released Claude 4, its most capable model to date, featuring a 1-million-token context window and an improved reasoning system. The model outperforms competitors on scientific benchmarks and coding tasks. Anthropic says Claude 4 can process an entire codebase in a single prompt, enabling new use cases in enterprise software development and research."
+    }
+  };
+
+  function fillExample(key) {
+    const ex = EXAMPLES[key];
+    document.getElementById('title').value = ex.title;
+    document.getElementById('description').value = ex.description;
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('error-msg').style.display = 'none';
+  }
+
+  async function classify() {
+    const title = document.getElementById('title').value.trim();
+    const description = document.getElementById('description').value.trim();
+    const btn = document.getElementById('btn-classify');
+    const spinner = document.getElementById('spinner');
+    const btnLabel = document.getElementById('btn-label');
+    const errorDiv = document.getElementById('error-msg');
+    const resultDiv = document.getElementById('result');
+
+    if (!title && !description) {
+      errorDiv.textContent = 'Please fill in at least the headline.';
+      errorDiv.style.display = 'block';
+      resultDiv.style.display = 'none';
+      return;
+    }
+
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    btnLabel.textContent = 'Classifying…';
+    errorDiv.style.display = 'none';
+    resultDiv.style.display = 'none';
+
+    try {
+      const res = await fetch('/classify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, description })
+      });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        throw new Error(data.error || 'Classification failed.');
+      }
+
+      renderResult(data);
+      resultDiv.style.display = 'block';
+    } catch (err) {
+      errorDiv.textContent = err.message;
+      errorDiv.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      btnLabel.textContent = 'Classify Article';
+    }
+  }
+
+  const COLOR_MAP = { 1: '#3B82F6', 2: '#16A34A', 3: '#D97706', 4: '#7C3AED' };
+  const BG_MAP    = { 1: 'rgba(37,99,235,.12)', 2: 'rgba(22,163,74,.12)', 3: 'rgba(217,119,6,.12)', 4: 'rgba(124,58,237,.12)' };
+
+  function renderResult(data) {
+    const lbl  = data.predicted_label;
+    const col  = COLOR_MAP[lbl];
+    const bg   = BG_MAP[lbl];
+
+    const labelEl = document.getElementById('result-label');
+    labelEl.style.background = bg;
+    labelEl.style.borderColor = col + '55';
+
+    document.getElementById('result-icon').textContent = data.predicted_icon;
+    document.getElementById('result-name').textContent = data.predicted_name;
+    document.getElementById('result-name').style.color = col;
+    document.getElementById('result-desc').textContent = data.predicted_desc;
+    document.getElementById('clean-text').textContent = data.clean_text || '—';
+
+    // Confidence bars
+    const barsEl = document.getElementById('bars');
+    barsEl.innerHTML = '';
+    const conf = data.confidences;
+    const labels = data.labels;
+    const icons  = data.icons;
+
+    const sorted = Object.keys(conf).sort((a,b) => conf[b] - conf[a]);
+
+    for (const cls of sorted) {
+      const c = parseInt(cls);
+      const pct = conf[cls];
+      const color = COLOR_MAP[c];
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="bar-label">
+          <span>${icons[c]} ${labels[c]}</span>
+          <span style="color:${color};font-weight:700">${pct}%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:0%;background:${color}" data-width="${pct}"></div>
+        </div>`;
+      barsEl.appendChild(row);
+    }
+
+    // Animate bars on next frame
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.bar-fill[data-width]').forEach(el => {
+        el.style.width = el.dataset.width + '%';
+      });
+    });
+  }
+
+  // Allow Cmd/Ctrl+Enter to classify
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') classify();
+  });
+</script>
+</body>
+</html>
